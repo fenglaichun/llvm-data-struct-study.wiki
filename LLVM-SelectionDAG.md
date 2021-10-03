@@ -1,4 +1,8 @@
 ## The algorithm to construct the match table.
+1. generate the pattern to match by the input td file.  
+2. sort the pattern  
+3. generate the math table  
+
 ### sort the pattern
 llvm/utils/TableGen/DAGISelEmitter.cpp  
 ```
