@@ -139,6 +139,9 @@ void DAGISEL_CLASS_COLONCOLON SelectCode(SDNode *N) {
 ```
 Comments provide the hint for the operation, and MatcherTable save the data in char and support variable length data by multiple char. and the number in the first place of each line is the start offset in the table.  
 
+Greedy select the instruction from the root node of DAG tree.
+
+
 ## Example
 ### define one intrinsic mapped into different instructions
 In IntrinsicsRISCV.td, define one intrinsic IR  
