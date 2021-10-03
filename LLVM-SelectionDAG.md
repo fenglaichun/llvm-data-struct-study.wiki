@@ -3,7 +3,7 @@
 2. sort the pattern  
 3. generate the math table  
 
-### generate the pattern to match
+### Generate the pattern to match
 llvm/utils/TableGen/CodeGenDAGPatterns.cpp
 ```
 CodeGenDAGPatterns::CodeGenDAGPatterns(RecordKeeper &R,
@@ -22,7 +22,7 @@ CodeGenDAGPatterns::CodeGenDAGPatterns(RecordKeeper &R,
   ParsePatterns();
 ```
 
-### sort the pattern
+### Sort the pattern
 llvm/utils/TableGen/DAGISelEmitter.cpp  
 ```
   // We want to process the matches in order of minimal cost.  Sort the patterns
