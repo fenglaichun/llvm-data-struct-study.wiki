@@ -53,6 +53,7 @@ llvm/utils/TableGen/DAGISelEmitter.cpp
 
 ```
 ## MatchTable
+### basic type
 the explaination of the enum value:  
 llvm\utils\TableGen\DAGISelMatcher.h  
 ```
@@ -101,6 +102,18 @@ enum KindTy {
     MorphNodeTo           // Build a node, finish a match and update results.
   };
 ```
+### use the match table
+build/lib/Target/RISCV/RISCVGenDAGISel.inc  
+```
+void DAGISEL_CLASS_COLONCOLON SelectCode(SDNode *N) {
+  xxx;
+  static const unsigned char MatcherTable[] = {
+    /*     0*/ OPC_SwitchOpcode /*96 cases */, 64|128,61|128,1/*24256*/, TARGET_VAL(ISD::OR),// ->24262
+   xxx;
+
+}
+```
+Comments provide the hint for the operation, and MatcherTable save the data in char and support variable length data by multiple char. and the number in the first place of each line is the start offset in the table.  
 
 ## Example
 ### define one intrinsic mapped into different instructions
