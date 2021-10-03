@@ -3,6 +3,25 @@
 2. sort the pattern  
 3. generate the math table  
 
+### generate the pattern to match
+llvm/utils/TableGen/CodeGenDAGPatterns.cpp
+```
+CodeGenDAGPatterns::CodeGenDAGPatterns(RecordKeeper &R,
+                                       PatternRewriterFn PatternRewriter)
+    : Records(R), Target(R), LegalVTS(Target.getLegalValueTypes()),
+      PatternRewriter(PatternRewriter) {
+
+  Intrinsics = CodeGenIntrinsicTable(Records);
+  ParseNodeInfo();
+  ParseNodeTransforms();
+  ParseComplexPatterns();
+  ParsePatternFragments();
+  ParseDefaultOperands();
+  ParseInstructions();
+  ParsePatternFragments(/*OutFrags*/true);
+  ParsePatterns();
+```
+
 ### sort the pattern
 llvm/utils/TableGen/DAGISelEmitter.cpp  
 ```
@@ -56,8 +75,8 @@ llvm/utils/TableGen/DAGISelEmitter.cpp
   }
 
 ```
-## MatchTable
-### basic type
+### Generate the math table 
+#### basic type
 the explaination of the enum value:  
 llvm\utils\TableGen\DAGISelMatcher.h  
 ```
@@ -106,6 +125,7 @@ enum KindTy {
     MorphNodeTo           // Build a node, finish a match and update results.
   };
 ```
+
 ### use the match table
 build/lib/Target/RISCV/RISCVGenDAGISel.inc  
 ```
