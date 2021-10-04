@@ -12,6 +12,80 @@ llvm\lib\CodeGen\SelectionDAG\SelectionDAGISel.cpp
 10. Instruction Creation
 11. Instruction Scheduling Cleanup
 
+## DAG Combine
+### example
+(sub c1, c2) -> c3
+c1 c2 are constant number,so we combine it into constant value directly.
+### implementation
+llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp  
+void DAGCombiner::Run(CombineLevel AtLevel) {
+  // traverse all the dag node(What's the order? )
+  while (SDNode *N = getNextWorklistEntry()) {
+    // If N has no uses, it is dead.  Make sure to revisit all N's operands once
+    // N is deleted from the DAG, since they too may now be dead or may have a
+    // reduced number of uses, allowing other xforms.
+    if (recursivelyDeleteUnusedNodes(N))
+      continue;
+    // If this combine is running after legalizing the DAG, re-legalize any
+    // nodes pulled off the worklist.
+     if (LegalDAG) {
+      SmallSetVector<SDNode *, 16> UpdatedNodes;
+     // check if N is valid.
+      bool NIsValid = DAG.LegalizeOp(N, UpdatedNodes);
+     // add new legal nodes into worklist.
+      for (SDNode *LN : UpdatedNodes)
+        AddToWorklistWithUsers(LN);
+
+      if (!NIsValid)
+        continue;
+      ...
+     ** SDValue RV = combine(N);** 
+      ...
+      // Push the new node and any users onto the worklist
+    AddToWorklist(RV.getNode());
+    AddUsersToWorklist(RV.getNode());
+
+    // Finally, if the node is now dead, remove it from the graph.  The node
+    // may not be dead if the replacement process recursively simplified to
+    // something else needing this node. This will also take care of adding any
+    // operands which have lost a user to the worklist.
+    recursivelyDeleteUnusedNodes(N);
+     
+    }
+  }
+  //  
+}
+
+=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp  
+SDValue DAGCombiner::combine(SDNode *N) {
+    if (!DisableGenericCombines)
+      RV = visit(N);
+    // If nothing happened still, try promoting the operation.
+  if (!RV.getNode()) {
+    switch (N->getOpcode()) {
+    default: break;
+    case ISD::ADD:
+    case ISD::SUB:
+    case ISD::MUL:
+    case ISD::AND:
+    case ISD::OR:
+    case ISD::XOR:
+      RV = PromoteIntBinOp(SDValue(N, 0));
+      break;
+   ...
+ }
+}
+=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp 
+SDValue DAGCombiner::visit(SDNode *N) {
+  switch (N->getOpcode()) {
+  default: break;
+  case ISD::TokenFactor:        return visitTokenFactor(N);
+  case ISD::MERGE_VALUES:       return visitMERGE_VALUES(N);
+  case ISD::ADD:                return visitADD(N);
+  case ISD::SUB:                return visitSUB(N);
+  ...
+}
+
 ## The algorithm to construct the match table.
 1. generate the pattern to match by the input td file.  
 2. sort the pattern  
