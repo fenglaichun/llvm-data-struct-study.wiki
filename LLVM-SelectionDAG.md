@@ -17,7 +17,9 @@ llvm\lib\CodeGen\SelectionDAG\SelectionDAGISel.cpp
 (sub c1, c2) -> c3
 c1 c2 are constant number,so we combine it into constant value directly.
 ### implementation
+
 llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp  
+```
 void DAGCombiner::Run(CombineLevel AtLevel) {
   // traverse all the dag node(What's the order? )
   while (SDNode *N = getNextWorklistEntry()) {
@@ -55,8 +57,9 @@ void DAGCombiner::Run(CombineLevel AtLevel) {
   }
   //  
 }
-
-=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp  
+```
+=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp   
+```
 SDValue DAGCombiner::combine(SDNode *N) {
     if (!DisableGenericCombines)
       RV = visit(N);
@@ -75,7 +78,9 @@ SDValue DAGCombiner::combine(SDNode *N) {
    ...
  }
 }
-=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp 
+```
+=> llvm/lib/CodeGen/SelectionDAG/DAGCombiner.cpp  
+```
 SDValue DAGCombiner::visit(SDNode *N) {
   switch (N->getOpcode()) {
   default: break;
@@ -85,7 +90,7 @@ SDValue DAGCombiner::visit(SDNode *N) {
   case ISD::SUB:                return visitSUB(N);
   ...
 }
-
+```
 ## The algorithm to construct the match table.
 1. generate the pattern to match by the input td file.  
 2. sort the pattern  
