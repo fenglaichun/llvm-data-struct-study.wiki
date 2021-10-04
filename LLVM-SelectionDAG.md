@@ -91,6 +91,14 @@ SDValue DAGCombiner::visit(SDNode *N) {
   ...
 }
 ```
+## Legalize types
+This transforms the SelectionDAG into a SelectionDAG that only uses types
+natively supported by the target. Returns "true" if it made any changes.
+
+## Leaglize DAG
+
+## How to emit the codes
+
 ## The algorithm to construct the match table.
 1. generate the pattern to match by the input td file.  
 2. sort the pattern  
