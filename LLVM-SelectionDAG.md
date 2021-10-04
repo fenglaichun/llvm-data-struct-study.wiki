@@ -1,3 +1,17 @@
+SelectionDAG:
+llvm\lib\CodeGen\SelectionDAG\SelectionDAGISel.cpp  
+1. Initial selection DAG
+2.  DAG combiner in pre-legalize mode
+3. legalize_types
+4. Vector Legalization
+5. DAG Combining after legalize vectors
+6. DAG Legalization
+7. DAG Combining 2
+8. Instruction Selection
+9. Instruction Scheduling
+10. Instruction Creation
+11. Instruction Scheduling Cleanup
+
 ## The algorithm to construct the match table.
 1. generate the pattern to match by the input td file.  
 2. sort the pattern  
