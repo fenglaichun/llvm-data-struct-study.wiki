@@ -113,7 +113,7 @@ bool DAGTypeLegalizer::run() {
 traverse the DAF by topological sorting
    legalize the result type and the input operands(The user can set the operation for each type, like Promote, Expand, Legal)
 }
-legalize type here only leaglize the MVT(Machine value type), the legalized type is saved in 
+legalize type here only leaglize the MVT(Machine value type), the legalized type is saved in   
 llvm\include\llvm\CodeGen\TargetLowering.h  
 ```
  class ValueTypeActionImpl {
