@@ -128,6 +128,18 @@ llvm\include\llvm\CodeGen\TargetLowering.h
     }
 ```
 and the type is initialized as legal type.  
+llvm\lib\Target\RISCV\RISCVISelLowering.cpp  
+```
+RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
+                                         const RISCVSubtarget &STI)
+    : TargetLowering(TM), Subtarget(STI) {
+  ... 
+  // Compute derived properties from the register classes.
+  // set the value type actions by register class.
+  computeRegisterProperties(STI.getRegisterInfo());
+  ...
+}
+```
 ## Leaglize DAG
 
 ## How to emit the codes
