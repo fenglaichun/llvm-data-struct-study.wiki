@@ -94,7 +94,40 @@ SDValue DAGCombiner::visit(SDNode *N) {
 ## Legalize types
 This transforms the SelectionDAG into a SelectionDAG that only uses types
 natively supported by the target. Returns "true" if it made any changes.
+Legal: the type is legal
+Promote: promote the type into a larger type
+Expand: Try to expand this to other ops, otherwise use a libcall.
+Custom: Use the LowerOperation hook to implement custom lowering
+LibCall: Don't try to expand this to other ops, always use a libcall.
+### Example:
+```
+// Promote all UINT_TO_FP to larger SINT_TO_FP's, as X86 doesn't have this
+    // operation.
+    setOperationAction(ISD::UINT_TO_FP,        MVT::i8, Promote);
+```
+it doesn't give a definite dest type, and the compiler will try to find a larger one to promote.
 
+### Implementation
+llvm\lib\CodeGen\SelectionDAG\LegalizeTypes.cpp  
+bool DAGTypeLegalizer::run() {
+traverse the DAF by topological sorting
+   legalize the result type and the input operands(The user can set the operation for each type, like Promote, Expand, Legal)
+}
+legalize type here only leaglize the MVT(Machine value type), the legalized type is saved in 
+llvm\include\llvm\CodeGen\TargetLowering.h  
+```
+ class ValueTypeActionImpl {
+    /// ValueTypeActions - For each value type, keep a LegalizeTypeAction enum
+    /// that indicates how instruction selection should deal with the type.
+    LegalizeTypeAction ValueTypeActions[MVT::LAST_VALUETYPE];
+
+  public:
+    ValueTypeActionImpl() {
+      std::fill(std::begin(ValueTypeActions), std::end(ValueTypeActions),
+                TypeLegal);
+    }
+```
+and the type is initialized as legal type.  
 ## Leaglize DAG
 
 ## How to emit the codes
