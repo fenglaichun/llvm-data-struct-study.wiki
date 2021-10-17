@@ -48,6 +48,19 @@ class SDNode {
   SDUse *OperandList = nullptr;
   /// List of uses for this SDNode.
   SDUse *UseList = nullptr; 
+    /// Create an SDNode.
+  ///
+  /// SDNodes are created without any operands, and never own the operand
+  /// storage. To add operands, see SelectionDAG::createOperands.
+  SDNode(unsigned Opc, unsigned Order, DebugLoc dl, SDVTList VTs)
+      : NodeType(Opc), ValueList(VTs.VTs), NumValues(VTs.NumVTs),
+        IROrder(Order), debugLoc(std::move(dl)) {
+    memset(&RawSDNodeBits, 0, sizeof(RawSDNodeBits));
+    assert(debugLoc.hasTrivialDestructor() && "Expected trivial destructor");
+    assert(NumValues == VTs.NumVTs &&
+           "NumValues wasn't wide enough for its operands!");
+  }
 }
 ```
-UseList points to the header SDUse of the SDNode.
+UseList points to the header SDUse of the SDNode.  
+VTS represent the return value type.  
