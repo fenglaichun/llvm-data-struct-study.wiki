@@ -1,6 +1,3 @@
-class SDNode {
-    
-}
 ## SDValue
 ```
 class SDValue {
@@ -53,3 +50,4 @@ class SDNode {
   SDUse *UseList = nullptr; 
 }
 ```
+UseList points to the header SDUse of the SDNode.
