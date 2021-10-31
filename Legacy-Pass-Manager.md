@@ -263,6 +263,141 @@ void PMTopLevelManager::schedulePass(Pass *P) {
   }
 }
 ```
+##### Explanation of each function used in Schedule
+###### preparePassManager
+```
+// Give pass a chance to prepare the stage.
+  P->preparePassManager(activeStack);
+```
+Each pass can override this function to cope with pass manager itself, no action as defualt.
+###### findAnalysisPassInfo
+```
+  // If P is an analysis pass and it is available then do not
+  // generate the analysis again. Stale analysis info should not be
+  // available at this point.
+  const PassInfo *PI = findAnalysisPassInfo(P->getPassID());
+```
+It will lookup the AnalysisPassInfos table to find if it has this passinfo before or it will 
+loopup it from the registry place through pass id.
+###### findAnalysisPass
+```
+ if (PI && PI->isAnalysis() && findAnalysisPass(P->getPassID())) {
+    // Remove any cached AnalysisUsage information.
+    AnUsageMap.erase(P);
+    delete P;
+    return;
+  }
+```
+It will remove the pass and free the new create pass if the pass is analysis pass and we have
+created it. we will try to find this pass from each PassManager.
+###### findAnalysisUsage
+```
+AnalysisUsage *PMTopLevelManager::findAnalysisUsage(Pass *P) {
+  AnalysisUsage *AnUsage = nullptr;
+  auto DMI = AnUsageMap.find(P);
+  if (DMI != AnUsageMap.end())
+    AnUsage = DMI->second;
+  else {
+    // Look up the analysis usage from the pass instance (different instances
+    // of the same pass can produce different results), but unique the
+    // resulting object to reduce memory usage.  This helps to greatly reduce
+    // memory usage when we have many instances of only a few pass types
+    // (e.g. instcombine, simplifycfg, etc...) which tend to share a fixed set
+    // of dependencies.
+    AnalysisUsage AU;
+    P->getAnalysisUsage(AU);
+
+    AUFoldingSetNode* Node = nullptr;
+    FoldingSetNodeID ID;
+    AUFoldingSetNode::Profile(ID, AU);
+    void *IP = nullptr;
+    if (auto *N = UniqueAnalysisUsages.FindNodeOrInsertPos(ID, IP))
+      Node = N;
+    else {
+      Node = new (AUFoldingSetNodeAllocator.Allocate()) AUFoldingSetNode(AU);
+      UniqueAnalysisUsages.InsertNode(Node, IP);
+    }
+    assert(Node && "cached analysis usage must be non null");
+
+    AnUsageMap[P] = &Node->AU;
+    AnUsage = &Node->AU;
+  }
+  return AnUsage;
+}
+```
+AnalysisUsage is the information that each pass set by **getAnalysisUsage**.
+The basical logic is that return the AU directly if it has been in the history map or get 
+one AU by P->getAnalysisUsage(AU);(the implementation has memory optimization skill.)
+
+###### checkAnalysis
+```
+bool checkAnalysis = true;
+while (checkAnalysis) {
+   checkAnalysis = false;
+
+    const AnalysisUsage::VectorType &RequiredSet = AnUsage->getRequiredSet();
+
+    // check whether each analysis pass in required set is created.
+    for (const AnalysisID ID : RequiredSet) {
+
+      Pass *AnalysisPass = findAnalysisPass(ID);
+
+      // we need to create this analysis pass if it has not been created now.
+      if (!AnalysisPass) {
+        const PassInfo *PI = findAnalysisPassInfo(ID);
+       assert(PI && "Expected required passes to be initialized");
+
+        // it will call analysis's constructor to new a analysis pass object.
+        AnalysisPass = PI->createPass();
+        // check the pass manager type.
+        // if the pass manager level is same between current pass and it's required pass.
+        // schedule current require pass firstly.
+        if (P->getPotentialPassManagerType () ==
+            AnalysisPass->getPotentialPassManagerType())
+          // Schedule analysis pass that is managed by the same pass manager
+          schedulePass(AnalysisPass);
+
+        // Analysis pass's level is higher so schedule current analysis pass firstly and
+        // set checkAnalysis true to recheck.
+        else if (P->getPotentialPassManagerType () >
+                 AnalysisPass->getPotentialPassManagerType()) {
+          // Schedule analysis pass that is managed by a new manager.
+          schedulePass(AnalysisPass);
+          // Recheck analysis passes to ensure that required analyses that
+          // are already checked are still available.
+          checkAnalysis = true;
+        } else
+          // Do not schedule this analysis. Lower level analysis
+          // passes are run on the fly.
+          delete AnalysisPass;
+      }
+}
+
+```
+PassManagerType:  
+```
+/// Different types of internal pass managers. External pass managers
+/// (PassManager and FunctionPassManager) are not represented here.
+/// Ordering of pass manager types is important here.
+enum PassManagerType {
+  PMT_Unknown = 0,
+  PMT_ModulePassManager = 1, ///< MPPassManager
+  PMT_CallGraphPassManager,  ///< CGPassManager
+  PMT_FunctionPassManager,   ///< FPPassManager
+  PMT_LoopPassManager,       ///< LPPassManager
+  PMT_RegionPassManager,     ///< RGPassManager
+  PMT_Last
+};
+```
+the pass module level is more  high when the PassManagerType is more low.
+
+
+
+
+
+
+
+
 
 
 
