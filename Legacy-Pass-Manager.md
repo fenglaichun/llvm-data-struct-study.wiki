@@ -391,7 +391,83 @@ enum PassManagerType {
 ```
 the pass module level is more  high when the PassManagerType is more low.
 
+###### ImmutablePass
+```
+  // Now all required passes are available.
+  if (ImmutablePass *IP = P->getAsImmutablePass()) {
+    // P is a immutable pass and it will be managed by this
+    // top level manager. Set up analysis resolver to connect them.
+    PMDataManager *DM = getAsPMDataManager();
+    AnalysisResolver *AR = new AnalysisResolver(*DM);
+    P->setResolver(AR);
+    DM->initializeAnalysisImpl(P);
+    addImmutablePass(IP);
+    DM->recordAvailableAnalysis(IP);
+    return;
+  }
+```
+The immutable pass are managed by the current top level pass manager directly.  
+/// ImmutablePass class - This class is used to provide information that does  
+/// not need to be run.  This is useful for things like target information and  
+/// "basic" versions of AnalysisGroups.  
 
+###### print before pass
+```
+if (PI && !PI->isAnalysis() && shouldPrintBeforePass(PI->getPassArgument())) {
+    Pass *PP = P->createPrinterPass(
+        dbgs(), ("*** IR Dump Before " + P->getPassName() + " ***").str());
+    PP->assignPassManager(activeStack, getTopLevelPassManagerType());
+}
+```
+Print function is also a pass and it needs to assign a pass manager to manage it.
+###### assign pass manager for current pass
+```
+  // Add the requested pass to the best available pass manager.
+  P->assignPassManager(activeStack, getTopLevelPassManagerType());
+```
+###### print after pass
+```
+  if (PI && !PI->isAnalysis() && shouldPrintAfterPass(PI->getPassArgument())) {
+    Pass *PP = P->createPrinterPass(
+        dbgs(), ("*** IR Dump After " + P->getPassName() + " ***").str());
+    PP->assignPassManager(activeStack, getTopLevelPassManagerType());
+  }
+```
+###### assignPassManager
+```
+/// Find appropriate Function Pass Manager or Call Graph Pass Manager
+/// in the PM Stack and add self into that manager.
+void FunctionPass::assignPassManager(PMStack &PMS,
+                                     PassManagerType /*PreferredType*/) {
+  // Find Function Pass Manager
+  PMDataManager *PM;
+  while (PM = PMS.top(), PM->getPassManagerType() > PMT_FunctionPassManager)
+    PMS.pop();
+
+  // Create new Function Pass Manager if needed.
+  if (PM->getPassManagerType() != PMT_FunctionPassManager) {
+    // [1] Create new Function Pass Manager
+    auto *FPP = new FPPassManager;
+    FPP->populateInheritedAnalysis(PMS);
+
+    // [2] Set up new manager's top level manager
+    PM->getTopLevelManager()->addIndirectPassManager(FPP);
+
+    // [3] Assign manager to manage this new manager. This may create
+    // and push new managers into PMS
+    FPP->assignPassManager(PMS, PM->getPassManagerType());
+
+    // [4] Push new manager into PMS
+    PMS.push(FPP);
+    PM = FPP;
+  }
+
+  // Assign FPP as the manager of this pass.
+  PM->add(this);
+}
+```
+Find a appropriate pass manager in the PMS(pop low level pass manager in PMS firstly),  
+create new one if it can not find.
 
 
 
