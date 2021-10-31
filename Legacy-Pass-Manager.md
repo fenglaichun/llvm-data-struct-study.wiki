@@ -37,6 +37,55 @@ This macro will be expanded into the function call, such as:
 INITIALIZE_PASS_END will create 
 initializeIPSCCPLegacyPassPass(PassRegistry &Registry)
 ```
+
+### Explain of initialization macro
+#### INITIALIZE_PASS
+```
+#define INITIALIZE_PASS(passName, arg, name, cfg, analysis)                    \
+  static void *initialize##passName##PassOnce(PassRegistry &Registry) {        \
+    PassInfo *PI = new PassInfo(                                               \
+        name, arg, &passName::ID,                                              \
+        PassInfo::NormalCtor_t(callDefaultCtor<passName>), cfg, analysis);     \
+    Registry.registerPass(*PI, true);                                          \
+    return PI;                                                                 \
+  }                                                                            \
+  static llvm::once_flag Initialize##passName##PassFlag;                       \
+  void llvm::initialize##passName##Pass(PassRegistry &Registry) {              \
+    llvm::call_once(Initialize##passName##PassFlag,                            \
+                    initialize##passName##PassOnce, std::ref(Registry));       \
+  }
+
+```
+define one function to create the pass information and insert this passinfo into a map in Registry.  
+initialize##passName##Pass actually call a function that will call the above function one time(use
+ call_once to make sure it will be called one time.)  
+#### INITIALIZE_PASS_BEGIN / INITIALIZE_PASS_DEPENDENCY / INITIALIZE_AG_DEPENDENCY / INITIALIZE_PASS_END
+```
+#define INITIALIZE_PASS_BEGIN(passName, arg, name, cfg, analysis)              \
+  static void *initialize##passName##PassOnce(PassRegistry &Registry) {
+
+#define INITIALIZE_PASS_DEPENDENCY(depName) initialize##depName##Pass(Registry);
+#define INITIALIZE_AG_DEPENDENCY(depName)                                      \
+  initialize##depName##AnalysisGroup(Registry);
+
+#define INITIALIZE_PASS_END(passName, arg, name, cfg, analysis)                \
+  PassInfo *PI = new PassInfo(                                                 \
+      name, arg, &passName::ID,                                                \
+      PassInfo::NormalCtor_t(callDefaultCtor<passName>), cfg, analysis);       \
+  Registry.registerPass(*PI, true);                                            \
+  return PI;                                                                   \
+  }                                                                            \
+  static llvm::once_flag Initialize##passName##PassFlag;                       \
+  void llvm::initialize##passName##Pass(PassRegistry &Registry) {              \
+    llvm::call_once(Initialize##passName##PassFlag,                            \
+                    initialize##passName##PassOnce, std::ref(Registry));       \
+  }
+```
+It define one function that will call all the initialization function that current pass depands on.
+Then insert PassInfo into the registry, at last it use call once to make sure this function only be
+executed once.  
+
+
 ### decalare the initialized function.  
 llvm-project\llvm\include\llvm\InitializePasses.h  
 because the definition place of initializeIPSCCPLegacyPassPass is after the use place, so llvm
