@@ -97,4 +97,8 @@ namespace llvm {
   xxx;
 }
 ```
-2. class 
+### declare and define the helper function to create the pass
+```
+// createIPSCCPPass - This is the public interface to this file.
+ModulePass *llvm::createIPSCCPPass() { return new IPSCCPLegacyPass(); }
+```
