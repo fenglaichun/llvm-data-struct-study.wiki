@@ -467,7 +467,19 @@ void FunctionPass::assignPassManager(PMStack &PMS,
 }
 ```
 Find a appropriate pass manager in the PMS(pop low level pass manager in PMS firstly),  
-create new one if it can not find.
+create new one if it can not find.  
+we call FPP->assignPassManager(PMS, PM->getPassManagerType()); to assign a manager to manage  
+new pass manager. such as we have:
+ModulePass Manager  
+then if we want to call pass of "ObjC ARC contraction", and it is function pass, so we need to  
+create an FunctionPassManager firstly, then assign a pass manager to manage new created FunctionPassManager.  
+when we run the ModulePassManager, it will run passes in the ModulePass firstly, and one FunctionPassManager 
+will be found, so that it will run FunctionPassManager, and in FuntionPassManager, it will call function passes
+  in it.  
+And The analysis pass will be run on the fly when one MoudlePass will use the result of function analysis pass.
+
+
+
 
 
 
