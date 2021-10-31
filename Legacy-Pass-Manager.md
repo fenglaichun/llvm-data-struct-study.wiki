@@ -102,3 +102,30 @@ namespace llvm {
 // createIPSCCPPass - This is the public interface to this file.
 ModulePass *llvm::createIPSCCPPass() { return new IPSCCPLegacyPass(); }
 ```
+
+## PassManager
+LLVM use passmanger to manage pass, and it requires that each pass is created by new and don't free itself. It includes
+PassManager to manage module pass and FunctionPassManager to manage FunctionPasses.
+### PassManager
+llvm-project\llvm\include\llvm\IR\LegacyPassManager.h  
+```
+class PassManager : public PassManagerBase {
+public:
+
+  PassManager();
+  ~PassManager() override;
+
+  void add(Pass *P) override;
+
+  /// run - Execute all of the passes scheduled for execution.  Keep track of
+  /// whether any of the passes modifies the module, and if so, return true.
+  bool run(Module &M);
+
+private:
+  /// PassManagerImpl_New is the actual class. PassManager is just the
+  /// wraper to publish simple pass manager interface
+  PassManagerImpl *PM;
+};
+
+```
+
