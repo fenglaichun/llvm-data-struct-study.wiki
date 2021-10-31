@@ -38,7 +38,7 @@ INITIALIZE_PASS_END will create
 initializeIPSCCPLegacyPassPass(PassRegistry &Registry)
 ```
 
-### Explain of initialization macro
+### Explaination of initialization macro
 #### INITIALIZE_PASS
 ```
 #define INITIALIZE_PASS(passName, arg, name, cfg, analysis)                    \
@@ -81,7 +81,7 @@ initialize##passName##Pass actually call a function that will call the above fun
                     initialize##passName##PassOnce, std::ref(Registry));       \
   }
 ```
-It define one function that will call all the initialization function that current pass depands on.
+It defines one function that will call all the initialization function that current pass depands on.
 Then insert PassInfo into the registry, at last it use call once to make sure this function only be
 executed once.  
 
